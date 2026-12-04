@@ -61,7 +61,7 @@ summary{cursor:pointer;font-weight:750;font-size:15px}
 .settings input,.fields input{margin-top:4px}
 .record{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:13px}
 .record:first-child{margin-top:0}
-.record canvas{width:100%;height:auto;display:block;background:#fcfaf5}
+.record .card-art{width:100%;height:auto;display:block;background:#fcfaf5}
 .record-body{padding:12px}
 .actions{display:flex;gap:7px;flex-wrap:wrap}
 .actions .remove{margin-left:auto}
@@ -128,7 +128,7 @@ footer{max-width:1176px;margin:auto;padding:0 28px 20px;color:var(--muted);font-
 <footer>캡처와 예약 내용은 이 브라우저에서 처리돼요. 공유 전 이름, 날짜, 시간, 인원을 확인해 주세요.</footer>
 <template id="record">
   <article class="record">
-    <canvas role="img"></canvas>
+    <svg class="card-art" role="img" xmlns="http://www.w3.org/2000/svg"></svg>
     <div class="record-body">
       <div class="actions">
         <button class="button primary save" type="button">PNG 저장</button>
@@ -255,43 +255,49 @@ function dateText(value,words) {
   return year + "." + pad(month) + "." + pad(day) + " (" + weekday + ")";
 }
 
-function drawCard(canvas,record,shop,note,words) {
-  canvas.width = 1040;
-  canvas.height = 455 + (record.service ? 69 : 0) + (note ? 91 : 0);
-  const ctx = canvas.getContext("2d");
+const svgNamespace = "http://www.w3.org/2000/svg";
+const cardWidth = 1040;
+
+function drawCard(card,record,shop,note,words) {
+  const height = 455 + (record.service ? 69 : 0) + (note ? 91 : 0);
+  card.setAttribute("width",cardWidth);
+  card.setAttribute("height",height);
+  card.setAttribute("viewBox","0 0 " + cardWidth + " " + height);
+  card.replaceChildren();
+  const element = (parent,tag,attributes) => {
+    const item = document.createElementNS(svgNamespace,tag);
+    for (const [key,value] of Object.entries(attributes)) item.setAttribute(key,value);
+    parent.append(item);
+    return item;
+  };
   const ink = "#412820";
   const paper = "#fbf8f0";
   const muted = "#6d584d";
-  const font = words === wording.ja ? '"Yu Gothic","Hiragino Sans","Noto Sans JP",sans-serif' : '"Malgun Gothic","Apple SD Gothic Neo",sans-serif';
-  const text = (value,x,y,size,color = ink,weight = 700,width = 950) => {
-    ctx.font = weight + " " + size + "px " + font;
-    while (size > 18 && ctx.measureText(value).width > width) {
-      size--;
-      ctx.font = weight + " " + size + "px " + font;
+  const font = words === wording.ja ? "Arial, Yu Gothic, Hiragino Sans, sans-serif" : "Arial, Malgun Gothic, Apple SD Gothic Neo, sans-serif";
+  const text = (value,x,y,size,color = ink,weight = 700,maxWidth = 950) => {
+    const label = element(card,"text",{
+      x,y,fill:color,"font-size":size,"font-family":font,"font-weight":weight,
+    });
+    label.textContent = value;
+    const width = label.getComputedTextLength();
+    if (width <= maxWidth) return;
+    const fittedSize = Math.max(18,Math.floor(size * maxWidth / width));
+    label.setAttribute("font-size",fittedSize);
+    if (label.getComputedTextLength() > maxWidth) {
+      label.setAttribute("textLength",maxWidth);
+      label.setAttribute("lengthAdjust","spacingAndGlyphs");
     }
-    ctx.fillStyle = color;
-    ctx.fillText(value,x,y,width);
   };
-  const box = (x,y,w,h,r,color) => {
-    ctx.beginPath();
-    ctx.roundRect(x,y,w,h,r);
-    ctx.fillStyle = color;
-    ctx.fill();
-  };
-  box(0,0,1040,canvas.height,0,paper);
+  const box = (x,y,width,height,rx,fill) => element(card,"rect",{x,y,width,height,rx,fill});
+  box(0,0,cardWidth,height,0,paper);
   box(0,0,1040,151,0,"#4a2319");
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(0,0,1040,151);
-  ctx.clip();
-  ctx.strokeStyle = "#a56552";
-  ctx.lineWidth = 2;
+  const headerArt = element(card,"svg",{x:0,y:0,width:cardWidth,height:151,overflow:"hidden","aria-hidden":"true"});
   for (const radius of [56,79,103]) {
-    ctx.beginPath();
-    ctx.ellipse(980,66,radius,radius * .82,-.55,0,Math.PI * 2);
-    ctx.stroke();
+    element(headerArt,"ellipse",{
+      cx:980,cy:66,rx:radius,ry:radius*.82,transform:"rotate(-31.5 980 66)",
+      fill:"none",stroke:"#a56552","stroke-width":2,
+    });
   }
-  ctx.restore();
   text(shop,49,54,28,"#eddbb8",700,650);
   text(words.title,46,120,56,"#fff",750,702);
   text(words.staff,767,117,24,"#f3e7cc",750,226);
@@ -319,6 +325,32 @@ function drawCard(canvas,record,shop,note,words) {
   }
 }
 
+async function cardPng(card) {
+  const markup = new XMLSerializer().serializeToString(card);
+  const url = URL.createObjectURL(new Blob([markup],{type:"image/svg+xml;charset=utf-8"}));
+  const bitmap = new Image();
+  const output = document.createElement("canvas");
+  output.width = Number(card.getAttribute("width"));
+  output.height = Number(card.getAttribute("height"));
+  const ctx = output.getContext("2d",{willReadFrequently:true});
+  try {
+    bitmap.src = url;
+    await bitmap.decode();
+    ctx.drawImage(bitmap,0,0);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+
+  // Check the text regions on the exported image before allowing it to be shared.
+  const regions = [[46,212,900,49],[72,337,340,43],[465,337,239,43],[752,337,226,43]];
+  for (const region of regions) {
+    const pixels = ctx.getImageData(...region).data;
+    const hasInk = pixels.some((red,index) => index % 4 === 0 && red < 135 && pixels[index+1] < 105 && pixels[index+2] < 100);
+    if (!hasInk) throw new Error("Missing card text");
+  }
+  return new Promise((resolve,reject) => output.toBlob(blob => blob ? resolve(blob) : reject(new Error("PNG")), "image/png"));
+}
+
 function status(element,message,error = false) {
   element.textContent = message;
   element.classList.toggle("error",error);
@@ -336,7 +368,7 @@ function refreshCount() {
 
 function addCard(record) {
   const node = byId("record").content.firstElementChild.cloneNode(true);
-  const canvas = node.querySelector("canvas");
+  const card = node.querySelector(".card-art");
   const problem = node.querySelector(".problem");
   const feedback = node.querySelector(".action-status");
   const share = node.querySelector(".share");
@@ -355,14 +387,13 @@ function addCard(record) {
     ].filter(Boolean).join("\n");
   };
   const draw = () => {
-    drawCard(canvas,{...record,service:service()},shopName(),note(),cardWords());
-    canvas.setAttribute("aria-label",describe().replaceAll("\n",", "));
+    drawCard(card,{...record,service:service()},shopName(),note(),cardWords());
+    card.setAttribute("aria-label",describe().replaceAll("\n",", "));
     const fields = missing(record);
     problem.hidden = fields.length === 0;
     problem.textContent = fields.join(", ") + " 확인이 필요해요.";
   };
   const fileName = () => (record.date || "날짜-확인") + "_" + (record.name || "예약자-확인").replace(/[<>:"/\\|?*\u0000-\u001f]/g,"-") + "_예약.png";
-  const imageBlob = () => new Promise((resolve,reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("PNG")), "image/png"));
   node.querySelectorAll("input").forEach(input => {
     const key = input.dataset.key;
     input.value = record[key];
@@ -373,7 +404,7 @@ function addCard(record) {
   });
   node.querySelector(".save").addEventListener("click",async () => {
     try {
-      const url = URL.createObjectURL(await imageBlob());
+      const url = URL.createObjectURL(await cardPng(card));
       const link = document.createElement("a");
       link.href = url;
       link.download = fileName();
@@ -388,7 +419,7 @@ function addCard(record) {
     share.hidden = false;
     share.addEventListener("click",async () => {
       try {
-        const file = new File([await imageBlob()],fileName(),{type:"image/png"});
+      const file = new File([await cardPng(card)],fileName(),{type:"image/png"});
         await navigator.share({files:[file]});
       } catch (error) {
         if (error.name !== "AbortError") status(feedback,"공유 메뉴를 열지 못했어요. PNG 저장을 이용해 주세요.",true);
@@ -412,9 +443,9 @@ function addCard(record) {
     node.remove();
     refreshCount();
   });
-  draw();
-  cards.add(draw);
   results.append(node);
+  cards.add(draw);
+  draw();
 }
 
 function generate() {
