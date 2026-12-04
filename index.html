@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="카카오톡 캡처와 예약 문장으로 겐야 라멘 직원 공유용 예약 카드 만들기">
+<title>겐야 라멘 예약 카드</title>
+<style>
+:root{color-scheme:light;--ink:#412820;--muted:#6d584d;--line:#eadbd1;--green:#9f231d;--bg:#f8f1e8;--white:#fff;--warm:#f5ede0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+button:disabled{cursor:wait;opacity:.6}
+button:focus-visible,input:focus-visible,textarea:focus-visible,label:focus-within{outline:3px solid #ba493c;outline-offset:3px}
+[hidden]{display:none!important}
+header{background:#3b2017;color:white}
+.bar{height:64px;max-width:1176px;margin:auto;padding:0 28px;display:flex;align-items:center;gap:10px;font-weight:750}
+.mark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;border:1px solid #ba7764;color:#f8dec1;font-size:22px}
+main{max-width:1176px;margin:auto;padding:40px 28px 64px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(32px,5vw,54px);letter-spacing:-.075em;line-height:1.2}
+.intro{color:var(--muted);margin:12px 0 30px}
+.workspace{display:grid;grid-template-columns:minmax(0,0.92fr) minmax(0,1.08fr);gap:20px;align-items:start}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:21px;padding:24px}
+.heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+h2{font-size:21px;letter-spacing:-.045em}
+.button{display:inline-flex;justify-content:center;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);padding:8px 13px;font-size:14px;font-weight:700;min-height:40px}
+.button:hover{background:#f8eee6}
+.primary{background:var(--green);color:white;border-color:var(--green)}
+.primary:hover{background:#b13225}
+.full{width:100%;min-height:48px;margin-top:14px;font-size:16px}
+.drop{display:grid;place-items:center;gap:5px;text-align:center;padding:17px 12px;border:1.5px dashed #bc8b74;border-radius:13px;background:#fcf7ee;cursor:pointer;position:relative}
+.drop:hover,.drop.over{background:#f7e5d8}
+.drop input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.drop strong{font-size:15px}
+.drop small,.hint,.status,.count{font-size:14px;color:var(--muted)}
+.upload-icon{width:32px;height:32px;display:grid;place-items:center;border-radius:9px;background:#f8e4d7;font-size:22px;line-height:1}
+.text-label{display:block;font-size:14px;font-weight:700;margin:16px 0 6px}
+textarea,input[type=text],input[type=date],input[type=time],input[type=number]{width:100%;border:1px solid var(--line);border-radius:9px;color:var(--ink);background:#fff;padding:9px 10px}
+select{width:100%;border:1px solid var(--line);border-radius:9px;color:var(--ink);background:#fff;padding:9px 10px;margin-top:4px}
+textarea{min-height:158px;resize:vertical}
+textarea::placeholder{color:#836a5f}
+.status{margin-top:9px;overflow-wrap:anywhere}
+.status:empty{display:none}
+.status.error{color:#8c4729}
+.empty{border-radius:13px;background:#fbf2e8;padding:38px 20px;text-align:center;color:var(--muted)}
+.empty strong{display:block;color:var(--ink);margin-bottom:5px}
+.example{border-radius:13px;overflow:hidden;border:1px solid var(--line);margin-bottom:10px}
+.example-top{background:#4a2319;color:#fff;padding:18px 20px}
+.example-top small{font-weight:750;color:#e2d1ae}
+.example-top h3{font-size:24px;margin-top:3px}
+.example-name{font-size:22px;font-weight:800;padding:15px 20px 0}
+.example dl{display:grid;grid-template-columns:1.25fr 1fr .65fr;background:#faebe0;margin:12px 20px;padding:9px 12px;border-radius:8px;gap:8px}
+.example dt{font-size:14px;color:var(--muted)}
+.example dd{font-weight:800;margin:0}
+.example-note{padding:0 20px 14px;color:var(--muted);font-size:14px}
+.settings{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font-weight:750;font-size:15px}
+.settings label,.fields label{display:block;font-size:14px;font-weight:700;margin-top:9px;min-width:0}
+.settings input,.fields input{margin-top:4px}
+.record{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:13px}
+.record:first-child{margin-top:0}
+.record canvas{width:100%;height:auto;display:block;background:#fcfaf5}
+.record-body{padding:12px}
+.actions{display:flex;gap:7px;flex-wrap:wrap}
+.actions .remove{margin-left:auto}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 9px}
+.fields .wide{grid-column:1/-1}
+.problem{font-size:14px;color:#8c4729;margin-top:7px}
+.hint{margin-top:9px}
+footer{max-width:1176px;margin:auto;padding:0 28px 20px;color:var(--muted);font-size:14px}
+@media(max-width:760px){main{padding:27px 14px 37px}.bar,footer{padding-left:15px;padding-right:15px}.intro{margin-bottom:18px}.workspace{grid-template-columns:1fr;gap:13px}.panel{padding:17px}.button{min-height:42px}}
+</style>
+</head>
+<body>
+<header><div class="bar"><span class="mark" aria-hidden="true">麺</span> 겐야 라멘 예약 도구</div></header>
+<main>
+  <h1>예약 카드 만들기</h1>
+  <p class="intro">카톡 캡처 한 장이나 예약 문장을 직원이 바로 읽을 수 있는 카드로 바꿔요.</p>
+  <div class="workspace">
+    <section class="panel" aria-labelledby="input-heading">
+      <div class="heading"><h2 id="input-heading">예약 내용</h2><button class="button" id="sample" type="button">예시 넣기</button></div>
+      <label class="drop" id="drop">
+        <span class="upload-icon" aria-hidden="true">↑</span>
+        <strong>카톡 캡처 올리기</strong>
+        <small>파일 선택 · 끌어놓기 · 캡처 붙여넣기</small>
+        <input type="file" id="image" accept="image/png,image/jpeg,image/webp,image/bmp" aria-label="카카오톡 캡처 파일 선택">
+      </label>
+      <p class="status" id="ocr-status" role="status"></p>
+      <label class="text-label" for="source">예약 문장 붙여넣기</label>
+      <textarea id="source" spellcheck="false" placeholder="예약자 - 김하늘&#10;방문 날짜 - 12월 9일&#10;방문 시간 - 오후 2시&#10;방문 인원 - 2명"></textarea>
+      <button class="button primary full" type="button" id="generate">예약 카드 만들기</button>
+      <p class="status" role="status" id="parse-status"></p>
+      <details class="settings">
+        <summary>카드 설정</summary>
+        <label>매장 이름<input id="shop" type="text" maxlength="32" placeholder="げん家ラーメン"></label>
+        <label>카드 언어<select id="language"><option value="ja">일본어</option><option value="ko">한국어</option></select></label>
+        <label>공통 제공 메뉴<input id="default-menu" type="text" maxlength="90" list="menu-choices" placeholder="메뉴 선택 또는 입력"></label>
+        <datalist id="menu-choices">
+          <option value="海老ラーメン・肉そば・半炒飯・餃子"></option>
+          <option value="極上海老ラーメン"></option>
+          <option value="げん家ラーメン"></option>
+          <option value="肉そば"></option>
+          <option value="餃子炒飯セット"></option>
+          <option value="餃子ご飯セット"></option>
+        </datalist>
+        <label>예약 연도<input id="year" type="number" min="1900" max="2200"></label>
+        <label>공통 직원 메모<input id="default-note" type="text" maxlength="95" placeholder="예: 방문 시 예약자 이름 확인"></label>
+        <p class="hint">예약 연도는 원문에 연도가 없을 때 적용돼요.</p>
+      </details>
+    </section>
+    <section class="panel" aria-labelledby="results-heading">
+      <div class="heading"><h2 id="results-heading">직원 공유용 카드</h2><span id="count" class="count" aria-live="polite">0건</span></div>
+      <div id="empty">
+        <div class="example" aria-label="예약 카드 예시">
+          <div class="example-top"><small>げん家ラーメン · スタッフ共有用</small><h3>ご来店予約カード</h3></div>
+          <p class="example-name">김하늘</p>
+          <dl><div><dt>ご来店日</dt><dd>12月9日</dd></div><div><dt>ご来店時間</dt><dd>14:00</dd></div><div><dt>人数</dt><dd>2名様</dd></div></dl>
+          <p class="example-note">예시 카드</p>
+        </div>
+        <p class="hint">예약 내용을 넣으면 이곳에 카드가 만들어져요.</p>
+      </div>
+      <div id="results"></div>
+    </section>
+  </div>
+</main>
+<footer>캡처와 예약 내용은 이 브라우저에서 처리돼요. 공유 전 이름, 날짜, 시간, 인원을 확인해 주세요.</footer>
+<template id="record">
+  <article class="record">
+    <canvas role="img"></canvas>
+    <div class="record-body">
+      <div class="actions">
+        <button class="button primary save" type="button">PNG 저장</button>
+        <button class="button share" type="button" hidden>공유</button>
+        <button class="button copy" type="button">문구 복사</button>
+        <button class="button remove" type="button" aria-label="이 카드 삭제">삭제</button>
+      </div>
+      <p class="problem" hidden></p>
+      <p class="status action-status" role="status"></p>
+      <details>
+        <summary class="text-label">내용 수정</summary>
+        <div class="fields">
+          <label class="wide">예약자<input type="text" data-key="name" maxlength="60"></label>
+          <label>방문 날짜<input type="date" data-key="date"></label>
+          <label>방문 시간<input type="time" data-key="time"></label>
+          <label>방문 인원<input type="number" data-key="people" min="1" max="999"></label>
+          <label class="wide">제공 메뉴<input type="text" data-key="service" maxlength="90" list="menu-choices"></label>
+          <label class="wide">직원 메모<input type="text" data-key="note" maxlength="95"></label>
+        </div>
+      </details>
+    </div>
+  </article>
+</template>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const source = byId("source");
+const yearInput = byId("year");
+const shopInput = byId("shop");
+const noteInput = byId("default-note");
+const menuInput = byId("default-menu");
+const languageInput = byId("language");
+const results = byId("results");
+const parseStatus = byId("parse-status");
+const ocrStatus = byId("ocr-status");
+const upload = byId("image");
+const drop = byId("drop");
+
+const nameLabel = String.raw`(?:(?:방문[ \t]*자|예[ \t]*약[ \t]*자)(?:[ \t]*(?:성함|이름|명))?|고객[ \t]*(?:성함|이름|명)|신청자|이름|성함)`;
+const dateLabel = "(?:방문[ \\t]*날[ \\t]*짜|예약[ \\t]*날[ \\t]*짜|방문[ \\t]*일(?:자)?|예약[ \\t]*일(?:자)?|방문[ \\t]*일정|날짜)";
+const timeLabel = "(?:(?:방문|예약)[ \\t]*시[ \\t]*간|시간)";
+const peopleLabel = "(?:(?:방문|예약)[ \\t]*인[ \\t]*원|인[ \\t]*원(?:수)?)";
+const serviceLabel = "(?:제공[ \\t]*메뉴|주문[ \\t]*메뉴|메뉴)";
+const noteLabel = "(?:직원[ \\t]*메모|직원[ \\t]*안내|요청[ \\t]*사항|참고[ \\t]*사항|메모)";
+const labels = [nameLabel,dateLabel,timeLabel,peopleLabel,serviceLabel,noteLabel].join("|");
+const sep = "[ \\t]*[:：=\\-–—·][ \\t]*";
+const boundary = "(?<![\\p{L}\\p{N}])";
+const koreanDate = /(?:(\d{4})\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*일/u;
+const numericDate = /(?:(\d{4})[./-])?(\d{1,2})[./-](\d{1,2})(?!\d)/u;
+const timePattern = /(?:(오\s*전|오\s*후|낮|저녁|아침|새벽|밤|AM|PM)\s*)?(\d{1,2})(?:\s*[:：]\s*(\d{2})(?!\d)|\s*시(?:\s*(반|\d{1,2}\s*분))?)(?:\s*(AM|PM))?/iu;
+const pad = number => String(number).padStart(2,"0");
+const clean = value => value.trim().replace(/^[,;•\s]+|[,;•\s]+$/g,"");
+const currentYear = () => Number(new Intl.DateTimeFormat("en",{year:"numeric",timeZone:"Asia/Tokyo"}).format(new Date()));
+yearInput.value = currentYear();
+
+function isoDate(parts, year) {
+  if (!parts) return "";
+  const [y,m,d] = [Number(parts[1] || year), Number(parts[2]), Number(parts[3])];
+  if (y < 1900 || y > 2200) return "";
+  const date = new Date(Date.UTC(y,m-1,d));
+  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m-1 || date.getUTCDate() !== d) return "";
+  return [y,pad(m),pad(d)].join("-");
+}
+
+function isoTime(text) {
+  if (/정오/u.test(text)) return "12:00";
+  if (/자정/u.test(text)) return "00:00";
+  const match = text.match(timePattern);
+  if (!match) return "";
+  const [,period,rawHour,colonMinute,koreanMinute,afterPeriod] = match;
+  let hour = Number(rawHour);
+  const minute = koreanMinute === "반" ? 30 : Number(colonMinute || koreanMinute?.replace(/\D/g,"") || 0);
+  if (hour > 23 || minute > 59) return "";
+  const qualifier = (period || afterPeriod || "").replace(/\s/g,"");
+  if (/^(오후|낮|저녁|밤|PM)$/iu.test(qualifier) && hour < 12) hour += 12;
+  if (/^(오전|새벽|AM)$/iu.test(qualifier) && hour === 12) hour = 0;
+  return pad(hour) + ":" + pad(minute);
+}
+
+function getField(block,label) {
+  const pattern = new RegExp(boundary + label + sep + "([^\\n]*?)(?=" + boundary + "(?:" + labels + ")" + sep + "|\\n|$)","u");
+  return clean(block.match(pattern)?.[1] || "");
+}
+
+function parseReservations(raw,year) {
+  const text = raw.normalize("NFKC").replace(/&(?:nbsp|#x20);/gi," ")
+    .replace(/(?:\\[ \t]*)+\r?\n/g,"\n").replace(/\r/g,"")
+    .replace(/^[ \t]*(?:오전|오후)\s+\d{1,2}:\d{2}[ \t]*$/gmu,"")
+    .replace(/^[ \t]*\d{4}\s*년\s*\d{1,2}\s*월\s*\d{1,2}\s*일\s*[월화수목금토일]요일[ \t]*$/gmu,"");
+  const starts = [...text.matchAll(new RegExp(boundary + nameLabel + sep,"gu"))];
+  const blocks = starts.length ? starts.map((match,index) => text.slice(match.index,starts[index+1]?.index)) : [text];
+  return blocks.map(block => {
+    const dateField = getField(block,dateLabel);
+    const timeField = getField(block,timeLabel);
+    const peopleField = getField(block,peopleLabel);
+    const dateMatch = dateField.match(koreanDate) || dateField.match(numericDate);
+    const inferredDate = block.match(koreanDate) || block.match(numericDate);
+    const count = peopleField.match(/^(\d{1,3})(?!\d)/u) || block.match(/(\d{1,3})\s*(?:명|인)(?![\p{L}\p{N}])/u);
+    const inlineTime = inferredDate ? block.slice(inferredDate.index + inferredDate[0].length).split("\n")[0] : "";
+    const selfIntroduced = block.match(/(?:저는\s+|제\s*이름은\s+)?([가-힣]{2,5})\s*(?:입니다|이에요|예요)(?:[.! \t]*$)/mu)?.[1] || "";
+    const nameWithoutSeparator = block.match(new RegExp("^[ \\t]*" + nameLabel + "[ \\t]+([\\p{L}\\p{N}_.,@ \\t]{2,60})$","mu"))?.[1] || "";
+    return {
+      name: clean(getField(block,nameLabel) || nameWithoutSeparator || selfIntroduced).slice(0,60),
+      date: isoDate(dateMatch || inferredDate,year),
+      time: timeField ? isoTime(timeField) : isoTime(dateField) || isoTime(inlineTime) || isoTime(block),
+      people: Number(count?.[1]) || "",
+      service: getField(block,serviceLabel).slice(0,90),
+      note: getField(block,noteLabel).slice(0,95),
+    };
+  }).filter(record => Object.values(record).some(Boolean));
+}
+
+const wording = {
+  ja:{shop:"げん家ラーメン",title:"ご来店予約カード",staff:"スタッフ共有用",name:"ご予約名",date:"ご来店日",time:"ご来店時間",people:"人数",service:"ご提供メニュー",note:"スタッフメモ",check:"要確認",persons:"名様",week:"日月火水木金土"},
+  ko:{shop:"겐야 라멘",title:"방문 예약 카드",staff:"직원 공유용",name:"예약자",date:"방문 날짜",time:"방문 시간",people:"방문 인원",service:"제공 메뉴",note:"직원 메모",check:"확인 필요",persons:"명",week:"일월화수목금토"}
+};
+const cardWords = () => wording[languageInput.value] || wording.ja;
+
+function dateText(value,words) {
+  if (!value) return words.check;
+  const date = new Date(value + "T00:00:00Z");
+  const [year, month, day] = value.split("-").map(Number);
+  const weekday = words.week[date.getUTCDay()];
+  return year + "." + pad(month) + "." + pad(day) + " (" + weekday + ")";
+}
+
+function drawCard(canvas,record,shop,note,words) {
+  canvas.width = 1040;
+  canvas.height = 455 + (record.service ? 69 : 0) + (note ? 91 : 0);
+  const ctx = canvas.getContext("2d");
+  const ink = "#412820";
+  const paper = "#fbf8f0";
+  const muted = "#6d584d";
+  const font = words === wording.ja ? '"Yu Gothic","Hiragino Sans","Noto Sans JP",sans-serif' : '"Malgun Gothic","Apple SD Gothic Neo",sans-serif';
+  const text = (value,x,y,size,color = ink,weight = 700,width = 950) => {
+    ctx.font = weight + " " + size + "px " + font;
+    while (size > 18 && ctx.measureText(value).width > width) {
+      size--;
+      ctx.font = weight + " " + size + "px " + font;
+    }
+    ctx.fillStyle = color;
+    ctx.fillText(value,x,y,width);
+  };
+  const box = (x,y,w,h,r,color) => {
+    ctx.beginPath();
+    ctx.roundRect(x,y,w,h,r);
+    ctx.fillStyle = color;
+    ctx.fill();
+  };
+  box(0,0,1040,canvas.height,0,paper);
+  box(0,0,1040,151,0,"#4a2319");
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0,0,1040,151);
+  ctx.clip();
+  ctx.strokeStyle = "#a56552";
+  ctx.lineWidth = 2;
+  for (const radius of [56,79,103]) {
+    ctx.beginPath();
+    ctx.ellipse(980,66,radius,radius * .82,-.55,0,Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+  text(shop,49,54,28,"#eddbb8",700,650);
+  text(words.title,46,120,56,"#fff",750,702);
+  text(words.staff,767,117,24,"#f3e7cc",750,226);
+  text(words.name,48,195,25,muted);
+  text(record.name || words.check,46,253,53,ink,800);
+  box(46,278,948,128,16,"#f8e8db");
+  box(439,302,2,79,0,"#e5cabc");
+  box(726,302,2,79,0,"#e5cabc");
+  text(words.date,72,322,26,muted);
+  text(words.time,465,322,26,muted);
+  text(words.people,752,322,26,muted);
+  text(dateText(record.date,words),72,373,38,ink,800,343);
+  text(record.time || words.check,465,373,39,ink,800,239);
+  text(record.people ? record.people + words.persons : words.check,752,373,39,ink,800,226);
+  let y = 436;
+  if (record.service) {
+    text(words.service,48,y+24,26,muted,700,205);
+    text(record.service,257,y+24,30,ink,800,735);
+    y += 69;
+  }
+  if (note) {
+    box(46,y-1,948,68,12,"#f0e6d2");
+    text(words.note,66,y+41,26,ink,800,190);
+    text(note,259,y+41,28,ink,700,711);
+  }
+}
+
+function status(element,message,error = false) {
+  element.textContent = message;
+  element.classList.toggle("error",error);
+}
+
+const cards = new Set();
+const shopName = () => shopInput.value.trim() || cardWords().shop;
+const missing = record => [["name","예약자"],["date","방문 날짜"],["time","방문 시간"],["people","방문 인원"]]
+  .filter(([key]) => !record[key]).map(([,label]) => label);
+
+function refreshCount() {
+  byId("count").textContent = cards.size + "건";
+  byId("empty").hidden = cards.size > 0;
+}
+
+function addCard(record) {
+  const node = byId("record").content.firstElementChild.cloneNode(true);
+  const canvas = node.querySelector("canvas");
+  const problem = node.querySelector(".problem");
+  const feedback = node.querySelector(".action-status");
+  const share = node.querySelector(".share");
+  const note = () => [noteInput.value.trim(),record.note.trim()].filter(Boolean).join(" · ");
+  const service = () => record.service || menuInput.value.trim();
+  const describe = () => {
+    const words = cardWords();
+    return [
+      shopName() + "  " + words.title,
+      words.name + "  " + (record.name || words.check),
+      words.date + "  " + dateText(record.date,words),
+      words.time + "  " + (record.time || words.check),
+      words.people + "  " + (record.people ? record.people + words.persons : words.check),
+      service() && words.service + "  " + service(),
+      note() && words.note + "  " + note(),
+    ].filter(Boolean).join("\n");
+  };
+  const draw = () => {
+    drawCard(canvas,{...record,service:service()},shopName(),note(),cardWords());
+    canvas.setAttribute("aria-label",describe().replaceAll("\n",", "));
+    const fields = missing(record);
+    problem.hidden = fields.length === 0;
+    problem.textContent = fields.join(", ") + " 확인이 필요해요.";
+  };
+  const fileName = () => (record.date || "날짜-확인") + "_" + (record.name || "예약자-확인").replace(/[<>:"/\\|?*\u0000-\u001f]/g,"-") + "_예약.png";
+  const imageBlob = () => new Promise((resolve,reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("PNG")), "image/png"));
+  node.querySelectorAll("input").forEach(input => {
+    const key = input.dataset.key;
+    input.value = record[key];
+    input.addEventListener("input",() => {
+      record[key] = key === "people" ? (input.validity.valid ? input.valueAsNumber || "" : "") : input.value.trim();
+      draw();
+    });
+  });
+  node.querySelector(".save").addEventListener("click",async () => {
+    try {
+      const url = URL.createObjectURL(await imageBlob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = fileName();
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url),30000);
+      status(feedback,"PNG 파일을 만들었어요.");
+    } catch {
+      status(feedback,"PNG를 만들지 못했어요. 다시 시도해 주세요.",true);
+    }
+  });
+  if (navigator.share && navigator.canShare?.({files:[new File([""],"reservation.png",{type:"image/png"})]})) {
+    share.hidden = false;
+    share.addEventListener("click",async () => {
+      try {
+        const file = new File([await imageBlob()],fileName(),{type:"image/png"});
+        await navigator.share({files:[file]});
+      } catch (error) {
+        if (error.name !== "AbortError") status(feedback,"공유 메뉴를 열지 못했어요. PNG 저장을 이용해 주세요.",true);
+      }
+    });
+  }
+  node.querySelector(".copy").addEventListener("click",async () => {
+    try {
+      await navigator.clipboard.writeText(describe());
+      status(feedback,"카톡에 붙여넣을 문구를 복사했어요.");
+    } catch {
+      const copy = document.createElement("textarea");
+      copy.value = describe();
+      feedback.replaceChildren(copy);
+      copy.select();
+      if (document.execCommand("copy")) status(feedback,"카톡에 붙여넣을 문구를 복사했어요.");
+    }
+  });
+  node.querySelector(".remove").addEventListener("click",() => {
+    cards.delete(draw);
+    node.remove();
+    refreshCount();
+  });
+  draw();
+  cards.add(draw);
+  results.append(node);
+}
+
+function generate() {
+  const records = parseReservations(source.value,Number(yearInput.value) || currentYear());
+  if (!records.length) {
+    status(parseStatus,"예약 정보를 찾지 못했어요. 예약자, 날짜, 시간, 인원을 입력해 주세요.",true);
+    if (!cards.size && source.value.trim()) addCard({name:"",date:"",time:"",people:"",service:"",note:""});
+    refreshCount();
+    return;
+  }
+  cards.clear();
+  results.replaceChildren();
+  records.forEach(addCard);
+  refreshCount();
+  const review = records.filter(record => missing(record).length).length;
+  status(parseStatus,review ? records.length + "건을 만들었어요. " + review + "건은 내용을 확인해 주세요." : records.length + "건의 카드를 만들었어요.");
+}
+
+byId("sample").addEventListener("click",() => {
+  source.value = "예약자 - 김하늘\n방문 날짜 : 12월 9일\n방문 시간 : 오후 2시\n방문 인원 : 2명\n제공 메뉴 : 새우 미소 라멘 + 군만두\n직원 메모 : 방문 시 예약자 이름 확인\n\n예약자 - 이다온\n방문 날짜 : 12월 18일 저녁 8시\n방문 인원 : 1명";
+  generate();
+});
+byId("generate").addEventListener("click",generate);
+[shopInput,noteInput,menuInput,languageInput].forEach(input => input.addEventListener("input",() => cards.forEach(draw => draw())));
+
+let ocrLibrary;
+let reading = false;
+function loadOcr() {
+  if (ocrLibrary) return ocrLibrary;
+  ocrLibrary = new Promise((resolve,reject) => {
+    const script = document.createElement("script");
+    script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js";
+    script.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error("OCR"));
+    script.onerror = () => reject(new Error("OCR"));
+    document.head.append(script);
+  }).catch(error => {
+    ocrLibrary = null;
+    throw error;
+  });
+  return ocrLibrary;
+}
+
+async function readCapture(file) {
+  if (!file || reading) return;
+  if (!/^image\/(png|jpe?g|webp|bmp|x-ms-bmp)$/i.test(file.type)) {
+    status(ocrStatus,"PNG, JPG, WebP, BMP 이미지 파일을 선택해 주세요.",true);
+    return;
+  }
+  reading = true;
+  upload.disabled = true;
+  byId("generate").disabled = true;
+  byId("sample").disabled = true;
+  source.readOnly = true;
+  let worker, timer, expired = false;
+  status(ocrStatus,"이미지 인식을 준비하고 있어요. 처음에는 잠시 걸릴 수 있어요.");
+  const run = async () => {
+    const tesseract = await loadOcr();
+    if (expired) return "";
+    worker = await tesseract.createWorker(["kor","eng"],1,{
+      logger: message => {
+        if (!expired && message.status === "recognizing text") {
+          status(ocrStatus,"캡처에서 글자 읽는 중 " + Math.round(message.progress * 100) + "%");
+        }
+      },
+      errorHandler: () => {},
+    });
+    if (expired) {
+      await worker.terminate();
+      return "";
+    }
+    await worker.setParameters({tessedit_pageseg_mode:tesseract.PSM.SPARSE_TEXT});
+    const result = await worker.recognize(file);
+    return result.data.text.trim();
+  };
+  try {
+    const recognized = await Promise.race([run(),new Promise((_,reject) => {
+      timer = setTimeout(() => { expired = true; reject(new Error("OCR timeout")); },90000);
+    })]);
+    if (!recognized) {
+      status(ocrStatus,"읽을 수 있는 글자가 없어요. 선명한 캡처를 올리거나 문장을 붙여넣어 주세요.",true);
+      return;
+    }
+    source.value = recognized;
+    status(ocrStatus,"캡처에서 읽은 내용이에요. 카드와 원문을 한 번 비교해 주세요.");
+    generate();
+  } catch {
+    status(ocrStatus,"캡처를 읽지 못했어요. 인터넷 연결을 확인하거나 예약 문장을 붙여넣어 주세요.",true);
+  } finally {
+    clearTimeout(timer);
+    if (worker) void worker.terminate().catch(() => {});
+    reading = false;
+    upload.disabled = false;
+    byId("generate").disabled = false;
+    byId("sample").disabled = false;
+    source.readOnly = false;
+  }
+}
+
+upload.addEventListener("change",() => {
+  const file = upload.files[0];
+  upload.value = "";
+  void readCapture(file);
+});
+drop.addEventListener("dragover",event => {
+  event.preventDefault();
+  drop.classList.add("over");
+});
+drop.addEventListener("dragleave",() => drop.classList.remove("over"));
+drop.addEventListener("drop",event => {
+  event.preventDefault();
+  drop.classList.remove("over");
+  void readCapture(event.dataTransfer.files[0]);
+});
+document.addEventListener("paste",event => {
+  const file = [...(event.clipboardData?.files || [])].find(item => item.type.startsWith("image/"));
+  if (file) {
+    event.preventDefault();
+    void readCapture(file);
+  }
+});
+</script>
+</body>
+</html>
